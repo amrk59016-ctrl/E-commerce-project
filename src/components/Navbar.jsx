@@ -12,8 +12,6 @@ import {
   X,
   LogOut,
   ShoppingBag,
-  XCircle,
-  Star,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -26,10 +24,9 @@ export default function Navbar() {
     t,
     searchQuery,
     setSearchQuery,
+    setSelectedCategory,
     cartCount,
     wishlist,
-    user,
-    setUser,
     toast,
   } = useApp();
 
@@ -39,7 +36,9 @@ export default function Navbar() {
 
   const handleSearch = (e) => {
     e.preventDefault();
+    setSelectedCategory('all');
     navigate('/');
+    setMobileOpen(false);
   };
 
   const navLinkClass = ({ isActive }) =>
@@ -51,9 +50,8 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white dark:bg-[#0b0b0f] border-b border-black/10 dark:border-white/10 transition-colors">
-      {/* Top Promo & Quick Controls Bar */}
       <div className="bg-black text-[#FAFAFA] text-xs sm:text-sm py-2.5 px-4">
-        <div className="max-w-[1170px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-292.5 mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="hidden lg:block w-36" />
           <div className="flex items-center gap-2 text-center mx-auto">
             <span className="opacity-95">{t.promoBanner}</span>
@@ -95,7 +93,7 @@ export default function Navbar() {
       </div>
 
       {/* Main Header */}
-      <div className="max-w-[1170px] mx-auto px-4 pt-5 pb-4 flex items-center justify-between gap-4">
+      <div className="max-w-292.5 mx-auto px-4 pt-5 pb-4 flex items-center justify-between gap-4">
         <Link
           to="/"
           className="font-heading text-2xl font-bold tracking-wider text-black dark:text-white shrink-0"
@@ -114,15 +112,9 @@ export default function Navbar() {
           <NavLink to="/about" className={navLinkClass}>
             {t.nav.about}
           </NavLink>
-          {!user ? (
-            <NavLink to="/signup" className={navLinkClass}>
+          <NavLink to="/signup" className={navLinkClass}>
               {t.nav.signUp}
             </NavLink>
-          ) : (
-            <NavLink to="/login" className={navLinkClass}>
-              {t.nav.logIn}
-            </NavLink>
-          )}
         </nav>
 
         {/* Search & Action Icons */}
@@ -151,7 +143,7 @@ export default function Navbar() {
           >
             <Heart className="w-5 h-5" />
             {wishlist.length > 0 && (
-              <span className="absolute -top-1 -end-1 bg-[#DB4444] text-white text-[10px] font-semibold w-4 h-4 rounded-full flex items-center justify-center">
+              <span className="absolute -top-1 -inset-end-1 bg-[#DB4444] text-white text-[10px] font-semibold w-4 h-4 rounded-full flex items-center justify-center">
                 {wishlist.length}
               </span>
             )}
@@ -165,7 +157,7 @@ export default function Navbar() {
           >
             <ShoppingCart className="w-5 h-5" />
             {cartCount > 0 && (
-              <span className="absolute -top-1 -end-1 bg-[#DB4444] text-white text-[10px] font-semibold w-4 h-4 rounded-full flex items-center justify-center">
+              <span className="absolute -top-1 -inset-end-1 bg-[#DB4444] text-white text-[10px] font-semibold w-4 h-4 rounded-full flex items-center justify-center">
                 {cartCount}
               </span>
             )}
@@ -176,7 +168,7 @@ export default function Navbar() {
             <button
               onClick={() => setAccountOpen((o) => !o)}
               className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                accountOpen || user
+                accountOpen
                   ? 'bg-[#DB4444] text-white'
                   : 'hover:bg-black/5 dark:hover:bg-white/10'
               }`}
@@ -188,7 +180,7 @@ export default function Navbar() {
             {accountOpen && (
               <div
                 onMouseLeave={() => setAccountOpen(false)}
-                className="absolute end-0 mt-2 w-56 rounded-md bg-black/85 backdrop-blur-xl text-white shadow-xl py-3 px-4 flex flex-col gap-3 text-sm z-50 border border-white/10"
+                className="absolute inset-end-0 mt-2 w-56 rounded-md bg-black/85 backdrop-blur-xl text-white shadow-xl py-3 px-4 flex flex-col gap-3 text-sm z-50 border border-white/10"
               >
                 <Link
                   to="/account"
@@ -207,35 +199,6 @@ export default function Navbar() {
                   <span>{t.nav.myOrders}</span>
                 </Link>
                 <Link
-                  to="/account"
-                  onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-3 hover:text-[#DB4444] transition-colors"
-                >
-                  <XCircle className="w-4 h-4" />
-                  <span>{t.nav.myCancellations}</span>
-                </Link>
-                <Link
-                  to="/account"
-                  onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-3 hover:text-[#DB4444] transition-colors"
-                >
-                  <Star className="w-4 h-4" />
-                  <span>{t.nav.myReviews}</span>
-                </Link>
-                {user ? (
-                  <button
-                    onClick={() => {
-                      setUser(null);
-                      setAccountOpen(false);
-                      navigate('/login');
-                    }}
-                    className="flex items-center gap-3 hover:text-[#DB4444] transition-colors text-start cursor-pointer"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>{t.nav.logout}</span>
-                  </button>
-                ) : (
-                  <Link
                     to="/login"
                     onClick={() => setAccountOpen(false)}
                     className="flex items-center gap-3 hover:text-[#DB4444] transition-colors"
@@ -243,7 +206,6 @@ export default function Navbar() {
                     <LogOut className="w-4 h-4" />
                     <span>{t.nav.logIn}</span>
                   </Link>
-                )}
               </div>
             )}
           </div>
@@ -273,7 +235,7 @@ export default function Navbar() {
               placeholder={t.nav.searchPlaceholder}
               className="bg-transparent text-sm w-full outline-none"
             />
-            <Search className="w-4 h-4" />
+            <button type="submit" aria-label="Search"><Search className="w-4 h-4" /></button>
           </form>
           <NavLink to="/" onClick={() => setMobileOpen(false)} className={navLinkClass}>
             {t.nav.home}
@@ -287,7 +249,7 @@ export default function Navbar() {
           <NavLink to="/signup" onClick={() => setMobileOpen(false)} className={navLinkClass}>
             {t.nav.signUp}
           </NavLink>
-          <NavLink to="/payment" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+          <NavLink to="/checkout" onClick={() => setMobileOpen(false)} className={navLinkClass}>
             {t.payment.breadcrumb}
           </NavLink>
         </div>
@@ -295,7 +257,7 @@ export default function Navbar() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-6 end-6 z-50 bg-black dark:bg-[#DB4444] text-white px-5 py-3 rounded shadow-lg text-sm font-medium animate-bounce">
+        <div className="fixed bottom-6 inset-end-6 z-50 bg-black dark:bg-[#DB4444] text-white px-5 py-3 rounded shadow-lg text-sm font-medium animate-bounce">
           {toast}
         </div>
       )}

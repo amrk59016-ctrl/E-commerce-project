@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SendHorizontal } from 'lucide-react';
-import { FacebookIcon, TwitterIcon, InstagramIcon, LinkedinIcon } from './SocialIcons';
 import { useApp } from '../context/AppContext';
 
 export default function Footer() {
-  const { t, showToast } = useApp();
+  const { t, showToast, lang } = useApp();
   const [email, setEmail] = useState('');
 
   const handleSubscribe = (e) => {
     e.preventDefault();
     if (!email.trim()) return;
-    showToast(t.toasts.messageSent);
-    setEmail('');
+    showToast(lang === 'ar' ? 'الاشتراك غير متاح حاليًا' : 'Subscription is not available yet');
   };
 
   return (
@@ -30,7 +28,7 @@ export default function Footer() {
             className="flex items-center border border-white/80 rounded px-3 py-2.5 gap-2"
           >
             <input
-              type="email"
+              type="email" required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.footer.emailPlaceholder}
@@ -110,20 +108,7 @@ export default function Footer() {
               />
             </div>
           </div>
-          <div className="flex items-center gap-5 mt-2">
-            <a href="#fb" aria-label="Facebook" className="hover:text-[#DB4444] transition-colors">
-              <FacebookIcon className="w-5 h-5" />
-            </a>
-            <a href="#tw" aria-label="Twitter" className="hover:text-[#DB4444] transition-colors">
-              <TwitterIcon className="w-5 h-5" />
-            </a>
-            <a href="#ig" aria-label="Instagram" className="hover:text-[#DB4444] transition-colors">
-              <InstagramIcon className="w-5 h-5" />
-            </a>
-            <a href="#li" aria-label="LinkedIn" className="hover:text-[#DB4444] transition-colors">
-              <LinkedinIcon className="w-5 h-5" />
-            </a>
-          </div>
+          <p className="text-xs text-white/60">Social pages and mobile app are not yet available.</p>
         </div>
       </div>
 

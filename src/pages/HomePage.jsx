@@ -16,7 +16,8 @@ import {
   Headset,
   ShieldCheck,
 } from 'lucide-react';
-import { products, categories } from '../data/products';
+import { categories } from '../data/products';
+import { heroSlides, matchesCategory, getFlashOffers, getFlashWindow, getBestSellingProducts, featuredProductIds } from '../data/homeCatalog';
 import { useApp } from '../context/AppContext';
 import ProductCard from '../components/ProductCard';
 import SectionHeader from '../components/SectionHeader';
@@ -30,9 +31,40 @@ const categoryIconMap = {
   Gamepad2,
 };
 
+function getVisibleFlashCount() {
+  if (window.matchMedia('(min-width: 1024px)').matches) return 4;
+  if (window.matchMedia('(min-width: 640px)').matches) return 2;
+  return 1;
+}
+
 export default function HomePage() {
-  const { lang, t, searchQuery, setSearchQuery, selectedCategory, setSelectedCategory } = useApp();
+  const { products, lang, t, searchQuery, setSearchQuery, selectedCategory, setSelectedCategory } = useApp();
+  useEffect(()=>{if(selectedCategory!=='all'||searchQuery.trim())requestAnimationFrame(()=>document.getElementById('filter-results')?.scrollIntoView({behavior:'smooth'}));},[selectedCategory,searchQuery]);
+  const [flashOffset, setFlashOffset] = useState(0);
+  const [showAllFlash, setShowAllFlash] = useState(false);
+  const [flashCount, setFlashCount] = useState(getVisibleFlashCount);
+  useEffect(() => {
+    const update = () => setFlashCount(getVisibleFlashCount());
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [slidePaused, setSlidePaused] = useState(false);
+  const [hoveringSlider, setHoveringSlider] = useState(false);
+  const [focusInsideSlider, setFocusInsideSlider] = useState(false);
+  const slide = heroSlides[activeSlide];
+  const slideTitle = lang === 'ar' ? slide.titleAr : slide.titleEn;
+  const slideSubtitle = lang === 'ar' ? slide.subtitleAr : slide.subtitleEn;
+  const slideHasProduct = products.some(p => p.id === slide.id);
+  const moveSlide = direction => setActiveSlide(i => (i + direction + heroSlides.length) % heroSlides.length);
+  useEffect(() => {
+    if (slidePaused || hoveringSlider || focusInsideSlider || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setTimeout(() => setActiveSlide(i => (i + 1) % heroSlides.length), 5000);
+    return () => clearTimeout(timer);
+  }, [activeSlide, slidePaused, hoveringSlider, focusInsideSlider]);
   const [showAllProducts, setShowAllProducts] = useState(false);
+  const [showAllBest, setShowAllBest] = useState(false);
+  const openCategory = category => { setSearchQuery(''); setSelectedCategory(category); requestAnimationFrame(() => document.getElementById('filter-results')?.scrollIntoView({behavior:'smooth'})); };
   const [secondsLeft, setSecondsLeft] = useState(3 * 86400 + 23 * 3600 + 19 * 60 + 56);
 
   useEffect(() => {
@@ -53,16 +85,28 @@ export default function HomePage() {
     const matchesSearch =
       !searchQuery.trim() ||
       p.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.nameAr.includes(searchQuery);
-    const matchesCat = selectedCategory === 'all' || p.category === selectedCategory;
+      (p.nameAr || '').includes(searchQuery);
+    const matchesCat = matchesCategory(p, selectedCategory);
     return matchesSearch && matchesCat;
   });
 
-  const flashProducts = products.filter((p) => p.section === 'flash');
-  const bestSellingProducts = products.filter((p) => p.section === 'bestselling');
+  const flashProducts = getFlashOffers(products);
+  const { start: flashStart, lastOffset: flashLast, visible: flashVisible } = getFlashWindow(flashProducts, flashOffset, flashCount);
+  const flashDisplayed = showAllFlash ? flashProducts : flashVisible;
+  const canFlashPrev = !showAllFlash && flashStart > 0;
+  const canFlashNext = !showAllFlash && flashStart < flashLast;
+  const moveFlash = direction => setFlashOffset(Math.max(0, Math.min(flashLast, flashStart + direction)));
+  useEffect(() => { setFlashOffset(offset => Math.min(offset, flashLast)); }, [flashLast]);
+  const bestSellingProducts = getBestSellingProducts(products);
+  const bestDisplayed = showAllBest ? bestSellingProducts : bestSellingProducts.slice(0,4);
   const exploreProducts = showAllProducts
     ? products
     : products.filter((p) => p.section === 'explore');
+
+  const featuredLink = (key, className, label = t.shopNowSpaced) => {
+    const id = featuredProductIds[key];
+    return products.some(p => p.id === id) ? <Link to={`/product/${id}`} className={className}>{label}</Link> : <span className="text-sm text-white/70">{lang === 'ar' ? 'المنتج غير متاح حالياً' : 'Product currently unavailable'}</span>;
+  };
 
   const ArrowDir = lang === 'ar' ? ArrowLeft : ArrowRight;
   const ChevronDir = lang === 'ar' ? ChevronLeft : ChevronRight;
@@ -74,12 +118,13 @@ export default function HomePage() {
         {/* Sidebar Categories */}
         <aside className="lg:col-span-3 pt-8 lg:pe-6 lg:border-e border-black/10 dark:border-white/10">
           <ul className="flex lg:flex-col gap-3 overflow-x-auto pb-2 lg:pb-0 text-sm sm:text-base">
-            {t.sidebarCategories.map((cat, idx) => (
-              <li key={idx} className="shrink-0">
+            {t.sidebarCategories.map((cat) => (
+              <li key={cat.key} className="shrink-0">
                 <button
                   onClick={() =>
                     setSelectedCategory((prev) => (prev === cat.key ? 'all' : cat.key))
                   }
+                  aria-pressed={selectedCategory === cat.key}
                   className={`w-full flex items-center justify-between gap-2 text-start hover:text-[#DB4444] transition-colors cursor-pointer ${
                     selectedCategory === cat.key ? 'text-[#DB4444] font-semibold' : ''
                   }`}
@@ -94,41 +139,38 @@ export default function HomePage() {
 
         {/* Hero Banner */}
         <div className="lg:col-span-9 pt-6 lg:pt-8">
-          <div className="relative bg-black text-[#FAFAFA] rounded overflow-hidden min-h-[344px] flex flex-col md:flex-row items-center justify-between px-8 sm:px-14 py-10">
-            <div className="z-10 flex flex-col gap-5 max-w-sm">
-              <div className="flex items-center gap-4">
-                <img
-                  src="/assets/img1200PxAppleGrayLogo1.png"
-                  alt="Apple"
-                  className="w-10 h-12 object-contain"
-                />
-                <span className="text-base">{t.hero.subtitle}</span>
+          <div
+            className="relative bg-black text-[#FAFAFA] rounded overflow-hidden min-h-[344px] flex flex-col md:flex-row items-center justify-between px-8 sm:px-14 pt-10 pb-16"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={lang === 'ar' ? 'العروض' : 'Featured products'}
+            onMouseEnter={() => setHoveringSlider(true)}
+            onMouseLeave={() => setHoveringSlider(false)}
+            onFocus={() => setFocusInsideSlider(true)}
+            onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocusInsideSlider(false); }}
+          >
+            <div className="z-10 flex flex-col gap-5 max-w-sm md:w-[46%] shrink-0">
+              <div className="flex items-center gap-4 min-h-12">
+                {slide.logo && <img src={slide.logo} alt="Apple" className="w-10 h-12 object-contain" />}
+                <span className="text-base">{slideSubtitle}</span>
               </div>
-              <h1 className="font-heading text-3xl sm:text-5xl font-semibold leading-tight tracking-wide">
-                {t.hero.title}
-              </h1>
-              <Link
-                to="/product/havic-ps5-gamepad"
-                className="inline-flex items-center gap-2 text-base font-medium border-b border-white pb-1 w-fit hover:text-[#DB4444] hover:border-[#DB4444] transition-colors"
-              >
-                <span>{t.shopNowSpaced}</span>
-                <ArrowDir className="w-5 h-5" />
-              </Link>
+              <h1 className="font-heading text-3xl sm:text-5xl font-semibold leading-tight tracking-wide">{slideTitle}</h1>
+              {slideHasProduct ? (
+                <Link to={`/product/${slide.id}`} className="inline-flex items-center gap-2 text-base font-medium border-b border-white pb-1 w-fit hover:text-[#DB4444] hover:border-[#DB4444] transition-colors">
+                  <span>{t.shopNowSpaced}</span><ArrowDir className="w-5 h-5" />
+                </Link>
+              ) : (
+                <span className="text-sm text-white/70">{lang === 'ar' ? 'المنتج غير متاح حالياً' : 'Product currently unavailable'}</span>
+              )}
             </div>
-
-            <img
-              src="/assets/imgHeroEndframeCvklg0Xk3W6ELarge2.png"
-              alt="iPhone 14 Series"
-              className="w-full max-w-[380px] md:max-w-[440px] object-contain mt-6 md:mt-0"
-            />
-
-            {/* Dots */}
+            <img key={slide.id} src={slide.image} alt={slideSubtitle} className="w-full md:w-[54%] h-[240px] md:h-[300px] object-contain mt-6 md:mt-0" />
+            <button type="button" onClick={() => moveSlide(-1)} aria-label={lang === 'ar' ? 'العرض السابق' : 'Previous slide'} className="absolute start-2 top-1/2 -translate-y-1/2 p-1 rounded-full bg-white/10 hover:bg-[#DB4444] cursor-pointer z-20"><ChevronDir className="w-5 h-5 rotate-180" /></button>
+            <button type="button" onClick={() => moveSlide(1)} aria-label={lang === 'ar' ? 'العرض التالي' : 'Next slide'} className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded-full bg-white/10 hover:bg-[#DB4444] cursor-pointer z-20"><ChevronDir className="w-5 h-5" /></button>
             <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-white/40" />
-              <span className="w-2.5 h-2.5 rounded-full bg-white/40" />
-              <span className="w-3 h-3 rounded-full bg-[#DB4444] ring-2 ring-white" />
-              <span className="w-2.5 h-2.5 rounded-full bg-white/40" />
-              <span className="w-2.5 h-2.5 rounded-full bg-white/40" />
+              {heroSlides.map((item, index) => (
+                <button key={item.id} type="button" onClick={() => setActiveSlide(index)} aria-label={`${lang === 'ar' ? 'عرض' : 'Slide'} ${index + 1}`} aria-current={index === activeSlide ? 'true' : undefined} className={`w-3 h-3 rounded-full cursor-pointer transition-colors ${index === activeSlide ? 'bg-[#DB4444] ring-2 ring-white' : 'bg-white/40 hover:bg-white/80'}`} />
+              ))}
+              <button type="button" onClick={() => setSlidePaused(p => !p)} aria-label={slidePaused ? (lang === 'ar' ? 'تشغيل العروض' : 'Play slides') : (lang === 'ar' ? 'إيقاف العروض' : 'Pause slides')} className="ms-2 w-7 h-7 text-sm rounded bg-white/10 hover:bg-white/25 cursor-pointer">{slidePaused ? '▶' : 'Ⅱ'}</button>
             </div>
           </div>
         </div>
@@ -136,7 +178,7 @@ export default function HomePage() {
 
       {/* Active Search / Category Filter Results */}
       {isFiltering && (
-        <section className="mb-16">
+        <section id="filter-results" className="mb-16">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-heading text-2xl font-semibold">
               {lang === 'ar'
@@ -168,7 +210,7 @@ export default function HomePage() {
       )}
 
       {/* Flash Sales */}
-      <section className="mb-16 pb-14 border-b border-black/10 dark:border-white/10">
+      <section id="flash-sales" className="mb-16 pb-14 border-b border-black/10 dark:border-white/10 scroll-mt-28">
         <div className="flex flex-wrap items-end justify-between gap-6 mb-10">
           <div className="flex flex-wrap items-end gap-8 sm:gap-16">
             <div className="flex flex-col gap-3">
@@ -202,34 +244,60 @@ export default function HomePage() {
 
           <div className="flex items-center gap-2">
             <button
-              aria-label="Prev"
-              className="w-11 h-11 rounded-full bg-[#F5F5F5] dark:bg-[#1a1a22] flex items-center justify-center hover:bg-[#DB4444] hover:text-white transition-colors cursor-pointer"
+              type="button"
+              aria-label={lang === 'ar' ? 'العروض السابقة' : 'Previous offers'}
+              aria-controls="flash-products"
+              disabled={!canFlashPrev}
+              onClick={() => moveFlash(-1)}
+              className="w-11 h-11 rounded-full bg-[#F5F5F5] dark:bg-[#1a1a22] flex items-center justify-center enabled:hover:bg-[#DB4444] enabled:hover:text-white transition-colors enabled:cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <ArrowLeft className="w-5 h-5" />
+              {lang === 'ar' ? <ArrowRight className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}
             </button>
             <button
-              aria-label="Next"
-              className="w-11 h-11 rounded-full bg-[#F5F5F5] dark:bg-[#1a1a22] flex items-center justify-center hover:bg-[#DB4444] hover:text-white transition-colors cursor-pointer"
+              type="button"
+              aria-label={lang === 'ar' ? 'العروض التالية' : 'Next offers'}
+              aria-controls="flash-products"
+              disabled={!canFlashNext}
+              onClick={() => moveFlash(1)}
+              className="w-11 h-11 rounded-full bg-[#F5F5F5] dark:bg-[#1a1a22] flex items-center justify-center enabled:hover:bg-[#DB4444] enabled:hover:text-white transition-colors enabled:cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <ArrowRight className="w-5 h-5" />
+              {lang === 'ar' ? <ArrowLeft className="w-5 h-5" /> : <ArrowRight className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
-          {flashProducts.map((product) => (
+        <div id="flash-products" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 pb-3">
+          {flashDisplayed.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
+          {flashProducts.length === 0 && (
+            <p className="col-span-full text-center py-8 text-black/60 dark:text-white/60">
+              {lang === 'ar' ? 'لا توجد عروض حالياً.' : 'No offers available right now.'}
+            </p>
+          )}
         </div>
 
-        <div className="mt-12 flex justify-center">
-          <button
-            onClick={() => setShowAllProducts(true)}
-            className="bg-[#DB4444] hover:bg-[#c03939] text-white font-medium px-12 py-4 rounded transition-colors cursor-pointer"
-          >
-            {t.sections.viewAllProducts}
-          </button>
-        </div>
+        {flashProducts.length > 0 && (
+          <p className="text-sm text-center text-black/60 dark:text-white/60 mt-3" aria-live="polite">
+            {lang === 'ar'
+              ? `عرض ${showAllFlash ? 1 : flashStart + 1}–${showAllFlash ? flashProducts.length : flashStart + flashDisplayed.length} من ${flashProducts.length}`
+              : `Showing ${showAllFlash ? 1 : flashStart + 1}–${showAllFlash ? flashProducts.length : flashStart + flashDisplayed.length} of ${flashProducts.length} offers`}
+          </p>
+        )}
+
+        {flashProducts.length > flashCount && (
+          <div className="mt-12 flex justify-center">
+            <button
+              type="button"
+              aria-expanded={showAllFlash}
+              aria-controls="flash-products"
+              onClick={() => { setShowAllFlash(value => !value); setFlashOffset(0); }}
+              className="bg-[#DB4444] hover:bg-[#c03939] text-white font-medium px-12 py-4 rounded transition-colors cursor-pointer"
+            >
+              {showAllFlash ? (lang === 'ar' ? 'عرض أقل' : 'Show Less') : t.sections.viewAllProducts}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Browse By Category */}
@@ -268,15 +336,15 @@ export default function HomePage() {
           title={t.sections.bestSelling}
           rightSlot={
             <button
-              onClick={() => setShowAllProducts(true)}
-              className="bg-[#DB4444] hover:bg-[#c03939] text-white font-medium px-10 py-3.5 rounded transition-colors cursor-pointer"
+              type="button" aria-expanded={showAllBest} aria-controls="best-selling-products" disabled={bestSellingProducts.length <= 4} onClick={() => setShowAllBest(v => !v)}
+              className="bg-[#DB4444] hover:bg-[#c03939] text-white font-medium px-10 py-3.5 rounded transition-colors enabled:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {t.sections.viewAll}
+              {showAllBest ? (lang === 'ar' ? 'عرض أقل' : 'Show Less') : t.sections.viewAll}
             </button>
           }
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
-          {bestSellingProducts.map((product) => (
+        <div id="best-selling-products" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
+          {bestDisplayed.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
@@ -305,12 +373,7 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-          <Link
-            to="/product/havic-ps5-gamepad"
-            className="bg-[#00FF66] hover:bg-[#00e05a] text-black font-semibold px-12 py-4 rounded w-fit transition-colors"
-          >
-            {t.sections.buyNow}
-          </Link>
+          {featuredLink('music', 'bg-[#00FF66] hover:bg-[#00e05a] text-black font-semibold px-12 py-4 rounded w-fit transition-colors', t.sections.buyNow)} 
         </div>
 
         <div className="relative flex items-center justify-center">
@@ -324,7 +387,7 @@ export default function HomePage() {
       </section>
 
       {/* Explore Our Products */}
-      <section className="mb-20">
+      <section id="explore-products" className="mb-20 scroll-mt-24">
         <SectionHeader tag={t.sections.ourProducts} title={t.sections.exploreProducts} />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
           {exploreProducts.map((product) => (
@@ -359,12 +422,7 @@ export default function HomePage() {
             <div className="relative z-10 max-w-xs flex flex-col gap-3 bg-black/40 backdrop-blur-xs p-3 rounded">
               <h3 className="font-heading text-2xl font-semibold">{t.newArrival.ps5Title}</h3>
               <p className="text-sm text-white/80">{t.newArrival.ps5Desc}</p>
-              <Link
-                to="/product/havic-ps5-gamepad"
-                className="underline underline-offset-4 font-medium w-fit hover:text-[#DB4444]"
-              >
-                {t.shopNowSpaced}
-              </Link>
+              {featuredLink('ps5', 'underline underline-offset-4 font-medium w-fit hover:text-[#DB4444]', t.shopNowSpaced)} 
             </div>
           </div>
 
@@ -379,12 +437,7 @@ export default function HomePage() {
               <div className="relative z-10 max-w-xs flex flex-col gap-2">
                 <h3 className="font-heading text-2xl font-semibold">{t.newArrival.womenTitle}</h3>
                 <p className="text-sm text-white/80">{t.newArrival.womenDesc}</p>
-                <Link
-                  to="/product/north-coat"
-                  className="underline underline-offset-4 font-medium w-fit hover:text-[#DB4444]"
-                >
-                  {t.shopNowSpaced}
-                </Link>
+                <button type="button" onClick={() => openCategory('women-fashion')} className="underline underline-offset-4 font-medium w-fit hover:text-[#DB4444] cursor-pointer">{t.shopNowSpaced}</button>
               </div>
             </div>
 
@@ -399,12 +452,7 @@ export default function HomePage() {
                 <div className="relative z-10 flex flex-col gap-1.5">
                   <h3 className="font-heading text-xl font-semibold">{t.newArrival.speakersTitle}</h3>
                   <p className="text-xs text-white/80">{t.newArrival.speakersDesc}</p>
-                  <Link
-                    to="/product/rgb-cpu-cooler"
-                    className="underline underline-offset-4 text-sm font-medium w-fit hover:text-[#DB4444]"
-                  >
-                    {t.shopNowSpaced}
-                  </Link>
+                  {featuredLink('speakers', 'underline underline-offset-4 text-sm font-medium w-fit hover:text-[#DB4444]', t.shopNowSpaced)} 
                 </div>
               </div>
 
@@ -418,12 +466,7 @@ export default function HomePage() {
                 <div className="relative z-10 flex flex-col gap-1.5">
                   <h3 className="font-heading text-xl font-semibold">{t.newArrival.perfumeTitle}</h3>
                   <p className="text-xs text-white/80">{t.newArrival.perfumeDesc}</p>
-                  <Link
-                    to="/product/curology-set"
-                    className="underline underline-offset-4 text-sm font-medium w-fit hover:text-[#DB4444]"
-                  >
-                    {t.shopNowSpaced}
-                  </Link>
+                  {featuredLink('perfume', 'underline underline-offset-4 text-sm font-medium w-fit hover:text-[#DB4444]', t.shopNowSpaced)} 
                 </div>
               </div>
             </div>
