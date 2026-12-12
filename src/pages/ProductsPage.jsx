@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, PackageSearch } from 'lucide-react';
+import { Search, PackageSearch, Star } from 'lucide-react';
 import { products } from '../data/products';
 import { useApp } from '../context/AppContext';
 import ProductCard from '../components/ProductCard';
@@ -27,6 +28,10 @@ export default function ProductsPage() {
   const search = params.get('search') || '';
   const category = params.get('category') || 'all';
 
+  // the other filters are normal state
+  const [maxPrice, setMaxPrice] = useState(1200);
+  const [minRating, setMinRating] = useState(0);
+
   function changeSearch(word) {
     setParams({ search: word, category: category });
   }
@@ -37,14 +42,18 @@ export default function ProductsPage() {
 
   function resetFilters() {
     setParams({});
+    setMaxPrice(1200);
+    setMinRating(0);
   }
 
-  // keep only the products that match the search and the category
+  // keep only the products that match every filter
   const result = products.filter((product) => {
     const word = search.toLowerCase();
     const matchSearch = product.nameEn.toLowerCase().includes(word) || (product.nameAr || '').includes(search);
     const matchCategory = category === 'all' || product.category === category;
-    return matchSearch && matchCategory;
+    const matchPrice = product.price <= maxPrice;
+    const matchRating = product.rating >= minRating;
+    return matchSearch && matchCategory && matchPrice && matchRating;
   });
 
   function countInCategory(categoryId) {
@@ -71,7 +80,7 @@ export default function ProductsPage() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-10">
-        {/* Categories list */}
+        {/* Filters */}
         <aside className="lg:w-60 shrink-0 space-y-8">
           <div>
             <h3 className="font-semibold mb-4">{text.categories}</h3>
@@ -91,6 +100,48 @@ export default function ProductsPage() {
               ))}
             </ul>
           </div>
+
+          <div>
+            <h3 className="font-semibold mb-4">{text.maxPrice}</h3>
+            <input
+              type="range"
+              min="50"
+              max="1200"
+              step="10"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(Number(e.target.value))}
+              className="w-full accent-[#DB4444]"
+            />
+            <div className="flex justify-between text-sm text-black/60 dark:text-white/60 mt-1">
+              <span>$50</span>
+              <span className="text-[#DB4444] font-semibold">${maxPrice}</span>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-4">{text.rating}</h3>
+            <div className="space-y-2 text-sm">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="radio" checked={minRating === 4} onChange={() => setMinRating(4)} className="accent-[#DB4444]" />
+                4 <Star className="w-4 h-4 text-[#FFAD33]" fill="currentColor" /> {text.andUp}
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="radio" checked={minRating === 3} onChange={() => setMinRating(3)} className="accent-[#DB4444]" />
+                3 <Star className="w-4 h-4 text-[#FFAD33]" fill="currentColor" /> {text.andUp}
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="radio" checked={minRating === 0} onChange={() => setMinRating(0)} className="accent-[#DB4444]" />
+                {text.allRatings}
+              </label>
+            </div>
+          </div>
+
+          <button
+            onClick={resetFilters}
+            className="w-full border border-black/30 dark:border-white/30 rounded py-3 font-medium cursor-pointer hover:border-[#DB4444] hover:text-[#DB4444] transition-colors"
+          >
+            {text.reset}
+          </button>
         </aside>
 
         <div className="flex-1">
