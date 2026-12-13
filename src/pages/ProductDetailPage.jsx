@@ -1,33 +1,54 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Heart, Minus, Plus, Star, Truck, RefreshCw } from 'lucide-react';
 import { products } from '../data/products';
 import { useApp } from '../context/AppContext';
 import ProductCard from '../components/ProductCard';
 import SectionHeader from '../components/SectionHeader';
+import NotFoundPage from './NotFoundPage';
 
 export default function ProductDetailPage() {
+  // the id comes from the link, example: /product/canon-eos-camera -> id = "canon-eos-camera"
   const { id } = useParams();
   const navigate = useNavigate();
   const { lang, t, addToCart, wishlist, toggleWishlist } = useApp();
 
-  const product = products.find((p) => p.id === id) || products[products.length - 1];
-  const gallery = product.gallery || [product.image, product.image, product.image, product.image];
+  // find the product that has this id
+  const product = products.find((p) => p.id === id);
 
-  const [activeImage, setActiveImage] = useState(gallery[0]);
-  const [selectedColor, setSelectedColor] = useState(product.colors?.[0] || '#A0BCE0');
-  const [selectedSize, setSelectedSize] = useState(product.sizes?.[2] || 'M');
+  // what the user chose on the page
+  const [activeImage, setActiveImage] = useState(0);
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedSize, setSelectedSize] = useState('M');
   const [qty, setQty] = useState(1);
+
+  // when we open another product (from "Related Item"), start fresh and go to the top
+  useEffect(() => {
+    setActiveImage(0);
+    setSelectedColor(product && product.colors ? product.colors[0] : '');
+    setSelectedSize('M');
+    setQty(1);
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  // wrong id in the link -> show the 404 page
+  if (!product) {
+    return <NotFoundPage />;
+  }
+
+  // some products have a gallery, the others use the same photo 4 times
+  const gallery = product.gallery ? product.gallery.slice(0, 4) : [product.image, product.image, product.image, product.image];
 
   const isWishlisted = wishlist.includes(product.id);
   const title = lang === 'ar' ? product.nameAr : product.nameEn;
   const desc = lang === 'ar' ? product.descriptionAr : product.descriptionEn;
+
   const related = products.filter((p) => p.id !== product.id).slice(0, 4);
 
-  const handleBuyNow = () => {
+  function handleBuyNow() {
     addToCart(product.id, qty);
     navigate('/checkout');
-  };
+  }
 
   return (
     <div className="max-w-[1170px] mx-auto px-4 py-12">
@@ -41,14 +62,14 @@ export default function ProductDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-24">
-        {/* Thumbnails */}
+        {/* Small photos */}
         <div className="lg:col-span-2 flex lg:flex-col gap-4 order-2 lg:order-1 overflow-x-auto">
-          {gallery.slice(0, 4).map((img, i) => (
+          {gallery.map((img, index) => (
             <button
-              key={i}
-              onClick={() => setActiveImage(img)}
+              key={index}
+              onClick={() => setActiveImage(index)}
               className={`bg-[#F5F5F5] dark:bg-[#181820] rounded p-3 h-28 min-w-[100px] flex items-center justify-center border-2 transition-colors cursor-pointer ${
-                activeImage === img ? 'border-[#DB4444]' : 'border-transparent'
+                activeImage === index ? 'border-[#DB4444]' : 'border-transparent'
               }`}
             >
               <img src={img} alt={title} className="max-h-full object-contain" />
@@ -56,23 +77,19 @@ export default function ProductDetailPage() {
           ))}
         </div>
 
-        {/* Main Image */}
+        {/* Big photo */}
         <div className="lg:col-span-5 bg-[#F5F5F5] dark:bg-[#181820] rounded flex items-center justify-center p-10 min-h-[420px] order-1 lg:order-2">
-          <img src={activeImage} alt={title} className="max-h-[380px] object-contain" />
+          <img src={gallery[activeImage]} alt={title} className="max-h-[380px] object-contain" />
         </div>
 
-        {/* Details */}
+        {/* Product info */}
         <div className="lg:col-span-5 flex flex-col gap-5 order-3">
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold">{title}</h1>
 
           <div className="flex items-center gap-3 text-sm">
             <div className="flex items-center gap-1 text-[#FFAD33]">
               {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  className="w-4 h-4"
-                  fill={s <= Math.round(product.rating) ? 'currentColor' : 'none'}
-                />
+                <Star key={s} className="w-4 h-4" fill={s <= Math.round(product.rating) ? 'currentColor' : 'none'} />
               ))}
             </div>
             <span className="text-black/50 dark:text-white/50">
@@ -83,11 +100,12 @@ export default function ProductDetailPage() {
           </div>
 
           <p className="font-heading text-2xl font-medium">${product.price.toFixed(2)}</p>
+
           <p className="text-sm text-black/80 dark:text-white/75 leading-relaxed pb-5 border-b border-black/15 dark:border-white/15">
             {desc}
           </p>
 
-          {/* Colours */}
+          {/* Colours (only if the product has colors) */}
           {product.colors && (
             <div className="flex items-center gap-4">
               <span className="text-lg">{t.productDetail.colours}</span>
@@ -167,24 +185,20 @@ export default function ProductDetailPage() {
             </button>
           </div>
 
-          {/* Delivery Info Box */}
+          {/* Delivery info box */}
           <div className="border border-black/25 dark:border-white/25 rounded mt-3 divide-y divide-black/20 dark:divide-white/20">
             <div className="p-4 flex items-center gap-4">
               <Truck className="w-8 h-8 shrink-0" />
               <div>
                 <p className="font-medium text-base">{t.productDetail.freeDelivery}</p>
-                <p className="text-xs text-black/70 dark:text-white/70 underline">
-                  {t.productDetail.freeDeliveryDesc}
-                </p>
+                <p className="text-xs text-black/70 dark:text-white/70 underline">{t.productDetail.freeDeliveryDesc}</p>
               </div>
             </div>
             <div className="p-4 flex items-center gap-4">
               <RefreshCw className="w-8 h-8 shrink-0" />
               <div>
                 <p className="font-medium text-base">{t.productDetail.returnDelivery}</p>
-                <p className="text-xs text-black/70 dark:text-white/70">
-                  {t.productDetail.returnDeliveryDesc}
-                </p>
+                <p className="text-xs text-black/70 dark:text-white/70">{t.productDetail.returnDeliveryDesc}</p>
               </div>
             </div>
           </div>
