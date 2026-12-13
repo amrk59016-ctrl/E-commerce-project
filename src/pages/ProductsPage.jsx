@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, PackageSearch, Star } from 'lucide-react';
+import { Search, SlidersHorizontal, PackageSearch, Star } from 'lucide-react';
 import { products } from '../data/products';
 import { useApp } from '../context/AppContext';
 import ProductCard from '../components/ProductCard';
+
+// How many products we show in one page
+const PER_PAGE = 8;
 
 // Names of the categories that have products (English + Arabic)
 const categoryNames = {
@@ -31,23 +34,45 @@ export default function ProductsPage() {
   // the other filters are normal state
   const [maxPrice, setMaxPrice] = useState(1200);
   const [minRating, setMinRating] = useState(0);
+  const [sort, setSort] = useState('default');
+  const [page, setPage] = useState(1);
+  const [showFilters, setShowFilters] = useState(false);
 
   function changeSearch(word) {
     setParams({ search: word, category: category });
+    setPage(1);
   }
 
   function changeCategory(newCategory) {
     setParams({ search: search, category: newCategory });
+    setPage(1);
+  }
+
+  function changePrice(price) {
+    setMaxPrice(price);
+    setPage(1);
+  }
+
+  function changeRating(rating) {
+    setMinRating(rating);
+    setPage(1);
   }
 
   function resetFilters() {
     setParams({});
     setMaxPrice(1200);
     setMinRating(0);
+    setSort('default');
+    setPage(1);
   }
 
-  // keep only the products that match every filter
-  const result = products.filter((product) => {
+  // the product name in the current language
+  function nameOf(product) {
+    return lang === 'ar' ? product.nameAr : product.nameEn;
+  }
+
+  // Step 1: filter - keep only the products that match every filter
+  let result = products.filter((product) => {
     const word = search.toLowerCase();
     const matchSearch = product.nameEn.toLowerCase().includes(word) || (product.nameAr || '').includes(search);
     const matchCategory = category === 'all' || product.category === category;
@@ -55,6 +80,28 @@ export default function ProductsPage() {
     const matchRating = product.rating >= minRating;
     return matchSearch && matchCategory && matchPrice && matchRating;
   });
+
+  // Step 2: sort - we copy the array first ([...result]) because sort changes the original
+  if (sort === 'low') {
+    result = [...result].sort((a, b) => a.price - b.price);
+  } else if (sort === 'high') {
+    result = [...result].sort((a, b) => b.price - a.price);
+  } else if (sort === 'rating') {
+    result = [...result].sort((a, b) => b.rating - a.rating);
+  } else if (sort === 'name') {
+    result = [...result].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  }
+
+  // Step 3: pages - cut only the products of the current page
+  const totalPages = Math.ceil(result.length / PER_PAGE);
+  const start = (page - 1) * PER_PAGE;
+  const pageProducts = result.slice(start, start + PER_PAGE);
+
+  // [1, 2, 3, ...] for the page buttons
+  const pageNumbers = [];
+  for (let i = 1; i <= totalPages; i++) {
+    pageNumbers.push(i);
+  }
 
   function countInCategory(categoryId) {
     if (categoryId === 'all') return products.length;
@@ -80,8 +127,8 @@ export default function ProductsPage() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-10">
-        {/* Filters */}
-        <aside className="lg:w-60 shrink-0 space-y-8">
+        {/* Filters: always visible on big screens, opened by a button on mobile */}
+        <aside className={`${showFilters ? 'block' : 'hidden'} lg:block lg:w-60 shrink-0 space-y-8`}>
           <div>
             <h3 className="font-semibold mb-4">{text.categories}</h3>
             <ul className="space-y-2 text-sm">
@@ -109,7 +156,7 @@ export default function ProductsPage() {
               max="1200"
               step="10"
               value={maxPrice}
-              onChange={(e) => setMaxPrice(Number(e.target.value))}
+              onChange={(e) => changePrice(Number(e.target.value))}
               className="w-full accent-[#DB4444]"
             />
             <div className="flex justify-between text-sm text-black/60 dark:text-white/60 mt-1">
@@ -122,15 +169,15 @@ export default function ProductsPage() {
             <h3 className="font-semibold mb-4">{text.rating}</h3>
             <div className="space-y-2 text-sm">
               <label className="flex items-center gap-3 cursor-pointer">
-                <input type="radio" checked={minRating === 4} onChange={() => setMinRating(4)} className="accent-[#DB4444]" />
+                <input type="radio" checked={minRating === 4} onChange={() => changeRating(4)} className="accent-[#DB4444]" />
                 4 <Star className="w-4 h-4 text-[#FFAD33]" fill="currentColor" /> {text.andUp}
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
-                <input type="radio" checked={minRating === 3} onChange={() => setMinRating(3)} className="accent-[#DB4444]" />
+                <input type="radio" checked={minRating === 3} onChange={() => changeRating(3)} className="accent-[#DB4444]" />
                 3 <Star className="w-4 h-4 text-[#FFAD33]" fill="currentColor" /> {text.andUp}
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
-                <input type="radio" checked={minRating === 0} onChange={() => setMinRating(0)} className="accent-[#DB4444]" />
+                <input type="radio" checked={minRating === 0} onChange={() => changeRating(0)} className="accent-[#DB4444]" />
                 {text.allRatings}
               </label>
             </div>
@@ -145,15 +192,38 @@ export default function ProductsPage() {
         </aside>
 
         <div className="flex-1">
-          {/* Search box */}
-          <div className="flex items-center bg-[#F5F5F5] dark:bg-[#181820] rounded px-4 py-3 gap-2 max-w-md mb-8">
-            <Search className="w-4 h-4 text-black/50 dark:text-white/50" />
-            <input
-              value={search}
-              onChange={(e) => changeSearch(e.target.value)}
-              placeholder={text.search}
-              className="bg-transparent outline-none text-sm flex-1"
-            />
+          {/* Top bar: search + filters button + sort */}
+          <div className="flex flex-wrap gap-4 items-center justify-between mb-8">
+            <div className="flex items-center bg-[#F5F5F5] dark:bg-[#181820] rounded px-4 py-3 gap-2 flex-1 min-w-60 max-w-md">
+              <Search className="w-4 h-4 text-black/50 dark:text-white/50" />
+              <input
+                value={search}
+                onChange={(e) => changeSearch(e.target.value)}
+                placeholder={text.search}
+                className="bg-transparent outline-none text-sm flex-1"
+              />
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className="lg:hidden flex items-center gap-2 border border-black/20 dark:border-white/20 rounded px-4 py-3 text-sm cursor-pointer"
+              >
+                <SlidersHorizontal className="w-4 h-4" /> {text.filters}
+              </button>
+
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                className="border border-black/20 dark:border-white/20 bg-white dark:bg-[#181820] rounded px-4 py-3 text-sm outline-none cursor-pointer"
+              >
+                <option value="default">{text.sortDefault}</option>
+                <option value="low">{text.sortLow}</option>
+                <option value="high">{text.sortHigh}</option>
+                <option value="rating">{text.sortRating}</option>
+                <option value="name">{text.sortName}</option>
+              </select>
+            </div>
           </div>
 
           <p className="text-sm text-black/60 dark:text-white/60 mb-6">
@@ -175,8 +245,25 @@ export default function ProductsPage() {
             </div>
           ) : (
             <div className="grid gap-7 sm:grid-cols-2 xl:grid-cols-4">
-              {result.map((product) => (
+              {pageProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
+
+          {/* Page buttons, only if we have more than one page */}
+          {totalPages > 1 && (
+            <div className="flex justify-center gap-2 mt-12">
+              {pageNumbers.map((number) => (
+                <button
+                  key={number}
+                  onClick={() => setPage(number)}
+                  className={`w-10 h-10 rounded cursor-pointer ${
+                    number === page ? 'bg-[#DB4444] text-white' : 'bg-[#F5F5F5] dark:bg-[#181820] hover:bg-black/10'
+                  }`}
+                >
+                  {number}
+                </button>
               ))}
             </div>
           )}
