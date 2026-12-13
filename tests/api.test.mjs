@@ -1,0 +1,4 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {api} from '../src/api.js';
+test('API handles valid JSON, guest null, HTTP errors, empty response and network errors',async()=>{const original=globalThis.fetch;try{globalThis.fetch=async()=>new Response('{"ok":true}');assert.deepEqual(await api('/health'),{ok:true});globalThis.fetch=async()=>new Response('null');assert.equal(await api('/me'),null);globalThis.fetch=async()=>new Response('{"error":"Incorrect email or password"}',{status:401});await assert.rejects(api('/login','POST',{}),/Incorrect email/);globalThis.fetch=async()=>new Response('',{status:502});await assert.rejects(api('/login'),/Backend unavailable/);globalThis.fetch=async()=>{throw Error('offline')};await assert.rejects(api('/contact'),/Cannot connect/);}finally{globalThis.fetch=original;}});
