@@ -45,6 +45,16 @@ export default function ProductDetailPage() {
 
   const related = products.filter((p) => p.id !== product.id).slice(0, 4);
 
+  function decrease() {
+    if (qty > 1) {
+      setQty(qty - 1);
+    }
+  }
+
+  function increase() {
+    setQty(qty + 1);
+  }
+
   function handleBuyNow() {
     addToCart(product.id, qty);
     navigate('/checkout');
@@ -99,7 +109,10 @@ export default function ProductDetailPage() {
             <span className="text-[#00FF66] font-medium">{t.productDetail.inStock}</span>
           </div>
 
-          <p className="font-heading text-2xl font-medium">${product.price.toFixed(2)}</p>
+          <div className="flex items-center gap-4">
+            <p className="font-heading text-2xl font-medium">${product.price.toFixed(2)}</p>
+            {product.oldPrice && <p className="text-black/40 dark:text-white/40 line-through">${product.oldPrice.toFixed(2)}</p>}
+          </div>
 
           <p className="text-sm text-black/80 dark:text-white/75 leading-relaxed pb-5 border-b border-black/15 dark:border-white/15">
             {desc}
@@ -125,31 +138,33 @@ export default function ProductDetailPage() {
             </div>
           )}
 
-          {/* Sizes */}
-          <div className="flex items-center gap-4 flex-wrap">
-            <span className="text-lg">{t.productDetail.size}</span>
-            <div className="flex items-center gap-2.5">
-              {(product.sizes || ['XS', 'S', 'M', 'L', 'XL']).map((sz) => (
-                <button
-                  key={sz}
-                  onClick={() => setSelectedSize(sz)}
-                  className={`w-9 h-9 rounded border text-sm font-medium transition-colors cursor-pointer ${
-                    selectedSize === sz
-                      ? 'bg-[#DB4444] text-white border-[#DB4444]'
-                      : 'border-black/30 dark:border-white/30 hover:border-[#DB4444]'
-                  }`}
-                >
-                  {sz}
-                </button>
-              ))}
+          {/* Sizes (only if the product has sizes) */}
+          {product.sizes && (
+            <div className="flex items-center gap-4 flex-wrap">
+              <span className="text-lg">{t.productDetail.size}</span>
+              <div className="flex items-center gap-2.5">
+                {product.sizes.map((sz) => (
+                  <button
+                    key={sz}
+                    onClick={() => setSelectedSize(sz)}
+                    className={`w-9 h-9 rounded border text-sm font-medium transition-colors cursor-pointer ${
+                      selectedSize === sz
+                        ? 'bg-[#DB4444] text-white border-[#DB4444]'
+                        : 'border-black/30 dark:border-white/30 hover:border-[#DB4444]'
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Quantity & Buy Now */}
+          {/* Quantity + Buy Now + Wishlist */}
           <div className="flex items-center gap-4 pt-2">
             <div className="flex items-center border border-black/30 dark:border-white/30 rounded overflow-hidden">
               <button
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                onClick={decrease}
                 className="w-10 h-11 flex items-center justify-center hover:bg-[#DB4444] hover:text-white transition-colors cursor-pointer"
                 aria-label="Decrease"
               >
@@ -157,7 +172,7 @@ export default function ProductDetailPage() {
               </button>
               <span className="w-14 text-center font-medium">{qty}</span>
               <button
-                onClick={() => setQty((q) => q + 1)}
+                onClick={increase}
                 className="w-10 h-11 flex items-center justify-center bg-[#DB4444] text-white hover:bg-[#c03939] transition-colors cursor-pointer"
                 aria-label="Increase"
               >
@@ -184,6 +199,13 @@ export default function ProductDetailPage() {
               <Heart className="w-5 h-5" fill={isWishlisted ? 'currentColor' : 'none'} />
             </button>
           </div>
+
+          <button
+            onClick={() => addToCart(product.id, qty)}
+            className="h-11 rounded border border-black/30 dark:border-white/30 font-medium hover:border-[#DB4444] hover:text-[#DB4444] transition-colors cursor-pointer"
+          >
+            {t.productDetail.addToCart}
+          </button>
 
           {/* Delivery info box */}
           <div className="border border-black/25 dark:border-white/25 rounded mt-3 divide-y divide-black/20 dark:divide-white/20">

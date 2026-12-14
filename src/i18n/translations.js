@@ -187,6 +187,7 @@ export const translations = {
       returnDelivery: 'Return Delivery',
       returnDeliveryDesc: 'Free 30 Days Delivery Returns. Details',
       relatedItem: 'Related Item',
+      addToCart: 'Add To Cart',
     },
     productsPage: {
       title: 'Products',
@@ -463,6 +464,7 @@ export const translations = {
       returnDelivery: 'سياسة الاسترجاع',
       returnDeliveryDesc: 'استرجاع مجاني خلال 30 يوماً. التفاصيل',
       relatedItem: 'منتجات ذات صلة',
+      addToCart: 'أضف إلى السلة',
     },
     productsPage: {
       title: 'المنتجات',
