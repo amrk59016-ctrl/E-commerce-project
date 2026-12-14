@@ -155,6 +155,7 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider
       value={{
+        products,
         lang,
         setLang,
         toggleLanguage,
