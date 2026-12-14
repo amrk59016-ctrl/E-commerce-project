@@ -43,7 +43,10 @@ export default function ProductDetailPage() {
   const title = lang === 'ar' ? product.nameAr : product.nameEn;
   const desc = lang === 'ar' ? product.descriptionAr : product.descriptionEn;
 
-  const related = products.filter((p) => p.id !== product.id).slice(0, 4);
+  // related = same category, not the same product, only 4
+  const related = products
+    .filter((p) => p.category === product.category && p.id !== product.id)
+    .slice(0, 4);
 
   function decrease() {
     if (qty > 1) {
@@ -62,10 +65,14 @@ export default function ProductDetailPage() {
 
   return (
     <div className="max-w-[1170px] mx-auto px-4 py-12">
-      {/* Breadcrumb */}
+      {/* Breadcrumb: Home / Products / product name */}
       <div className="flex items-center gap-2 text-sm text-black/50 dark:text-white/50 mb-10">
         <Link to="/" className="hover:text-black dark:hover:text-white">
           {t.nav.home}
+        </Link>
+        <span>/</span>
+        <Link to={`/products?category=${product.category}`} className="hover:text-black dark:hover:text-white">
+          {t.productsPage.title}
         </Link>
         <span>/</span>
         <span className="text-black dark:text-white font-medium">{title}</span>
@@ -227,13 +234,17 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Related Items */}
-      <SectionHeader tag={t.productDetail.relatedItem} title="" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
-        {related.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
-      </div>
+      {/* Related products (same category) */}
+      {related.length > 0 && (
+        <>
+          <SectionHeader tag={t.productDetail.relatedItem} title={t.productDetail.youMayLike} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
+            {related.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

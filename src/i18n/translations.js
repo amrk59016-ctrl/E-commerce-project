@@ -188,6 +188,7 @@ export const translations = {
       returnDeliveryDesc: 'Free 30 Days Delivery Returns. Details',
       relatedItem: 'Related Item',
       addToCart: 'Add To Cart',
+      youMayLike: 'You May Also Like',
     },
     productsPage: {
       title: 'Products',
@@ -465,6 +466,7 @@ export const translations = {
       returnDeliveryDesc: 'استرجاع مجاني خلال 30 يوماً. التفاصيل',
       relatedItem: 'منتجات ذات صلة',
       addToCart: 'أضف إلى السلة',
+      youMayLike: 'قد يعجبك أيضاً',
     },
     productsPage: {
       title: 'المنتجات',
