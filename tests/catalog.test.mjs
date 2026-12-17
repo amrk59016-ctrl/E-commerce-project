@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {products,categories} from '../src/data/products.js';
+import {heroSlides,matchesCategory,getFlashOffers,getFlashWindow,getBestSellingProducts,featuredProductIds} from '../src/data/homeCatalog.js';
+const byId=id=>products.find(p=>p.id===id);
+test('Unique catalog IDs and existing local image files',()=>{assert.equal(new Set(products.map(p=>p.id)).size,products.length);for(const p of products){for(const image of [p.image,...(p.gallery||[]),...Object.values(p.colorImages||{}).flat()])assert.ok(existsSync(new URL('../public'+image,import.meta.url)),p.id+': '+image);}});
+test('Men and women categories independent; icon categories populated',()=>{for(const p of products)assert.ok(!(matchesCategory(p,'men-fashion')&&matchesCategory(p,'women-fashion')));assert.ok(matchesCategory(byId('north-coat'),'men-fashion'));assert.ok(matchesCategory(byId('quilted-satin-jacket'),'women-fashion'));for(const c of categories)assert.ok(products.some(p=>matchesCategory(p,c.id)),c.id);});
+test('Five hero slides and exact featured product IDs',()=>{assert.equal(heroSlides.length,5);for(const slide of heroSlides){assert.ok(byId(slide.id));assert.ok(existsSync(new URL('../public'+slide.image,import.meta.url)));}for(const id of Object.values(featuredProductIds))assert.ok(byId(id),id);});
+test('Flash sale forward/back boundaries and correct discounts',()=>{const offers=getFlashOffers(products);assert.ok(offers.length>4);for(const p of offers)assert.equal(p.discount,Math.round((p.oldPrice-p.price)/p.oldPrice*100));for(const n of [1,2,4]){const initial=getFlashWindow(offers,0,n),next=getFlashWindow(offers,1,n),last=getFlashWindow(offers,999,n);assert.equal(initial.visible.length,n);assert.notEqual(initial.visible[0].id,next.visible[0].id);assert.equal(last.start,offers.length-n);assert.equal(getFlashWindow(offers,-1,n).start,0);}});
+test('Best selling expands beyond four unique items',()=>{const best=getBestSellingProducts(products);assert.ok(best.length>4);assert.equal(new Set(best.map(p=>p.id)).size,best.length);});
+test('Only real variants are exposed for seed products',()=>{for(const p of products){for(const color of p.colors||[])assert.ok(p.colorImages?.[color]?.length);if(p.sizes?.length)assert.ok(['men-fashion','women-fashion','sports'].includes(p.category));}});

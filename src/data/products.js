@@ -1,4 +1,4 @@
-export const products = [
+const originalProducts = [
   {
     id: 'havit-g92',
     nameEn: 'HAVIT HV-G92 Gamepad',
@@ -79,7 +79,7 @@ export const products = [
     id: 'north-coat',
     nameEn: 'The north coat',
     nameAr: 'معطف ذا نورث الشتوي',
-    category: 'fashion',
+    category: 'men-fashion',
     price: 260,
     oldPrice: 360,
     rating: 5,
@@ -98,7 +98,7 @@ export const products = [
     id: 'gucci-duffle-bag',
     nameEn: 'Gucci duffle bag',
     nameAr: 'حقيبة سفر غوتشي',
-    category: 'fashion',
+    category: 'women-fashion',
     price: 960,
     oldPrice: 1160,
     rating: 4.5,
@@ -132,13 +132,13 @@ export const products = [
   },
   {
     id: 'small-bookshelf',
-    nameEn: 'Small BookSelf',
+    nameEn: 'Small Bookshelf',
     nameAr: 'مكتبة خشبية صغيرة',
     category: 'home',
     price: 360,
     rating: 5,
     reviews: 65,
-    image: '/assets/imgSamMoghadamKhamsehL7MQsHlAUUnsplash1.png',
+    image: '/assets/bookshelf-placeholder.svg',
     section: 'bestselling',
     inStock: true,
     colors: ['#8B5E3C', '#000000'],
@@ -271,7 +271,7 @@ export const products = [
     id: 'quilted-satin-jacket',
     nameEn: 'Quilted Satin Jacket',
     nameAr: 'جاكيت ساتان مبطن',
-    category: 'fashion',
+    category: 'women-fashion',
     price: 660,
     rating: 4.5,
     reviews: 55,
@@ -303,7 +303,6 @@ export const products = [
     ],
     section: 'featured',
     inStock: true,
-    sizes: ['XS', 'S', 'M', 'L', 'XL'],
     colors: ['#A0BCE0', '#E07575'],
     descriptionEn:
       'PlayStation 5 Controller Skin High quality vinyl with air channel adhesive for easy bubble free install & mess free removal Pressure sensitive.',
@@ -320,3 +319,19 @@ export const categories = [
   { id: 'headphones', nameEn: 'HeadPhones', nameAr: 'سماعات', icon: 'Headphones' },
   { id: 'gaming', nameEn: 'Gaming', nameAr: 'ألعاب', icon: 'Gamepad2' },
 ];
+
+// Only advertise variants backed by a real product image. Admin can add additional galleries.
+export const products = originalProducts.map(p => {
+ const colors = p.id === 'havic-ps5-gamepad' ? ['#FFFFFF'] : p.colors?.slice(0,1);
+ return {...p, discount:p.oldPrice>p.price?Math.round((p.oldPrice-p.price)/p.oldPrice*100):undefined, colors, colorImages: colors ? {[colors[0]]:p.gallery || [p.image]} : {}};
+});
+const additional = [
+ ['iphone-14','iPhone 14 Pro','آيفون 14 برو','phones',899,'imgHeroEndframeCvklg0Xk3W6ELarge2.png'],
+ ['playstation-5','PlayStation 5','بلايستيشن 5','gaming',499,'imgPs5SlimGoedkopePlaystationLarge1.png'],
+ ['jbl-speaker','JBL Boombox','سماعة جي بي إل','headphones',249,'imgJblBoombox2Hero020X111.png'],
+ ['echo-speaker','Amazon Echo','سماعة أمازون إيكو','headphones',79,'img69694768AmazonEchoPngClipartTransparentAmazonEchoPng1.png'],
+ ['gucci-perfume','Gucci Perfume','عطر غوتشي','beauty',89,'img652E82Cd70Aa6522Dd785109A455904C.png'],
+ ['smart-watch','Smart Watch (illustration)','ساعة ذكية (رسم توضيحي)','smartwatch',99,'demo-watch.svg'],
+ ['wireless-headphones','Wireless Headphones (illustration)','سماعات لاسلكية (رسم توضيحي)','headphones',69,'demo-headphones.svg']
+];
+for(const [id,nameEn,nameAr,category,price,file] of additional){products.push({id,nameEn,nameAr,category,price,image:'/assets/'+file,section:'explore',rating:0,reviews:0,inStock:true,descriptionEn:'Product information and images can be updated by the administrator.',descriptionAr:'يمكن للأدمن تحديث بيانات المنتج وصوره.'});}
