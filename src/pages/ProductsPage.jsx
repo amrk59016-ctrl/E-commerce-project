@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, PackageSearch, Star } from 'lucide-react';
-import { products } from '../data/products';
 import { useApp } from '../context/AppContext';
 import ProductCard from '../components/ProductCard';
 
@@ -10,10 +9,14 @@ const PER_PAGE = 8;
 
 // Names of the categories that have products (English + Arabic)
 const categoryNames = {
+  phones: { en: 'Phones', ar: 'هواتف' },
   computers: { en: 'Computers', ar: 'كمبيوتر' },
   gaming: { en: 'Gaming', ar: 'ألعاب' },
   camera: { en: 'Camera', ar: 'كاميرات' },
-  fashion: { en: 'Fashion', ar: 'أزياء' },
+  headphones: { en: 'Headphones', ar: 'سماعات' },
+  smartwatch: { en: 'Smart Watch', ar: 'ساعات ذكية' },
+  'women-fashion': { en: "Women's Fashion", ar: 'أزياء نسائية' },
+  'men-fashion': { en: "Men's Fashion", ar: 'أزياء رجالية' },
   home: { en: 'Home', ar: 'المنزل' },
   beauty: { en: 'Beauty', ar: 'تجميل' },
   toys: { en: 'Toys', ar: 'ألعاب أطفال' },
@@ -22,7 +25,7 @@ const categoryNames = {
 };
 
 export default function ProductsPage() {
-  const { lang, t } = useApp();
+  const { products, lang, t } = useApp();
   const text = t.productsPage;
 
   // search and category live in the URL, example: /products?search=game&category=gaming
