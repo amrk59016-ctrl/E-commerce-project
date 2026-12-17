@@ -94,6 +94,7 @@ export function AppProvider({ children }) {
       return [...prev, { productId, quantity: qty }];
     });
     showToast(t.toasts.addedToCart);
+    return true;
   };
 
   const updateCartQty = (productId, quantity) => {
