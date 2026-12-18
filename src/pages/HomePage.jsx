@@ -119,7 +119,7 @@ export default function HomePage() {
         <aside className="lg:col-span-3 pt-8 lg:pe-6 lg:border-e border-black/10 dark:border-white/10">
           <ul className="flex lg:flex-col gap-3 overflow-x-auto pb-2 lg:pb-0 text-sm sm:text-base">
             {t.sidebarCategories.map((cat) => (
-              <li key={cat.key} className="shrink-0">
+              <li key={cat.label} className="shrink-0">
                 <button
                   onClick={() =>
                     setSelectedCategory((prev) => (prev === cat.key ? 'all' : cat.key))

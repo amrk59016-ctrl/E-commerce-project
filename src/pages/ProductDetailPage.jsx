@@ -1,31 +1,40 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Heart, Minus, Plus, Star, Truck, RefreshCw } from 'lucide-react';
-import { products } from '../data/products';
+import { Heart, Minus, Plus, Star, Truck, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import ProductCard from '../components/ProductCard';
 import SectionHeader from '../components/SectionHeader';
+import { productGallery } from '../data/productGallery';
 
 export default function ProductDetailPage() {
-  const { id } = useParams();
+  const {id}=useParams();
+  useEffect(() => { window.scrollTo(0, 0); }, [id]);
+  const {products}=useApp();
+  const product=products.find(p=>p.id===id);
+  return product?<Detail key={id} product={product}/>:<div className="p-12">Product not found. <Link to="/">Home</Link></div>;
+}
+function Detail({product}) {
   const navigate = useNavigate();
-  const { lang, t, addToCart, wishlist, toggleWishlist } = useApp();
+  const { products, lang, t, addToCart, wishlist, toggleWishlist } = useApp();
 
-  const product = products.find((p) => p.id === id) || products[products.length - 1];
-  const gallery = product.gallery || [product.image, product.image, product.image, product.image];
-
-  const [activeImage, setActiveImage] = useState(gallery[0]);
-  const [selectedColor, setSelectedColor] = useState(product.colors?.[0] || '#A0BCE0');
-  const [selectedSize, setSelectedSize] = useState(product.sizes?.[2] || 'M');
-  const [qty, setQty] = useState(1);
+  const [selectedColor,setSelectedColor]=useState(product.colors?.[0]||null);
+  const [selectedSize,setSelectedSize]=useState(product.sizes?.[0]||null);
+  const [failedImages,setFailedImages]=useState([]);
+  const gallery=productGallery(product, selectedColor).filter(img=>!failedImages.includes(img));
+  const imageFailed=img=>setFailedImages(previous=>previous.includes(img)?previous:[...previous,img]);
+  const [index,setIndex]=useState(0);
+  const activeIndex=index<gallery.length?index:0;
+  const activeImage=gallery[activeIndex];
+  const [qty,setQty]=useState(1);
+  const [zoom,setZoom]=useState(false);
 
   const isWishlisted = wishlist.includes(product.id);
   const title = lang === 'ar' ? product.nameAr : product.nameEn;
   const desc = lang === 'ar' ? product.descriptionAr : product.descriptionEn;
-  const related = products.filter((p) => p.id !== product.id).slice(0, 4);
+  const related = [...products.filter(p=>p.id!==product.id&&p.category===product.category),...products.filter(p=>p.id!==product.id&&p.category!==product.category)].slice(0,4);
 
   const handleBuyNow = () => {
-    addToCart(product.id, qty);
+    if(!addToCart(product.id, qty, selectedColor, selectedSize))return;
     navigate('/checkout');
   };
 
@@ -43,22 +52,25 @@ export default function ProductDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-24">
         {/* Thumbnails */}
         <div className="lg:col-span-2 flex lg:flex-col gap-4 order-2 lg:order-1 overflow-x-auto">
-          {gallery.slice(0, 4).map((img, i) => (
+          {gallery.map((img, i) => (
             <button
               key={i}
-              onClick={() => setActiveImage(img)}
+              onClick={() => setIndex(i)}
+              aria-label={`Photo ${i+1}`} aria-pressed={activeIndex===i}
               className={`bg-[#F5F5F5] dark:bg-[#181820] rounded p-3 h-28 min-w-[100px] flex items-center justify-center border-2 transition-colors cursor-pointer ${
-                activeImage === img ? 'border-[#DB4444]' : 'border-transparent'
+                activeIndex === i ? 'border-[#DB4444]' : 'border-transparent'
               }`}
             >
-              <img src={img} alt={title} className="max-h-full object-contain" />
+              <img src={img} onError={()=>imageFailed(img)} alt={`${title} – photo ${i+1}`} className="max-h-full object-contain" />
             </button>
           ))}
         </div>
 
         {/* Main Image */}
-        <div className="lg:col-span-5 bg-[#F5F5F5] dark:bg-[#181820] rounded flex items-center justify-center p-10 min-h-[420px] order-1 lg:order-2">
-          <img src={activeImage} alt={title} className="max-h-[380px] object-contain" />
+        <div className="relative lg:col-span-5 bg-[#F5F5F5] dark:bg-[#181820] rounded flex flex-col items-center justify-center p-10 min-h-[420px] order-1 lg:order-2">
+          {activeImage ? <button onClick={()=>setZoom(true)} aria-label="Zoom image"><img src={activeImage} onError={()=>{imageFailed(activeImage);setZoom(false);}} alt={title} className="max-h-[380px] object-contain cursor-zoom-in" /></button> : <p>{lang==='ar'?'لا توجد صور لهذا اللون':'No photos for this color yet.'}</p>}
+          {gallery.length>1 && <><button type="button" aria-label="Previous photo" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white text-black shadow p-2" onClick={()=>setIndex((activeIndex+gallery.length-1)%gallery.length)}><ChevronLeft size={20}/></button><button type="button" aria-label="Next photo" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white text-black shadow p-2" onClick={()=>setIndex((activeIndex+1)%gallery.length)}><ChevronRight size={20}/></button><p className="mt-3 text-sm opacity-70">{activeIndex+1} / {gallery.length}</p></>}
+          {gallery.length===1 && <p className="mt-3 text-xs opacity-70">{lang==='ar'?'صورة واحدة متاحة حاليًا':'One photo currently available'}</p>}
         </div>
 
         {/* Details */}
@@ -79,7 +91,7 @@ export default function ProductDetailPage() {
               ({product.reviews} {t.productDetail.reviews})
             </span>
             <span className="text-black/30 dark:text-white/30">|</span>
-            <span className="text-[#00FF66] font-medium">{t.productDetail.inStock}</span>
+            <span className="text-[#00FF66] font-medium">{product.inStock?t.productDetail.inStock:"Out of stock"}</span>
           </div>
 
           <p className="font-heading text-2xl font-medium">${product.price.toFixed(2)}</p>
@@ -88,14 +100,14 @@ export default function ProductDetailPage() {
           </p>
 
           {/* Colours */}
-          {product.colors && (
+          {product.colors?.length>0 && (
             <div className="flex items-center gap-4">
               <span className="text-lg">{t.productDetail.colours}</span>
               <div className="flex items-center gap-2.5">
                 {product.colors.map((c) => (
                   <button
                     key={c}
-                    onClick={() => setSelectedColor(c)}
+                    onClick={() => {setSelectedColor(c);setIndex(0);setZoom(false)}}
                     className={`w-5 h-5 rounded-full cursor-pointer ${
                       selectedColor === c ? 'ring-2 ring-offset-2 ring-black dark:ring-white' : ''
                     }`}
@@ -108,10 +120,10 @@ export default function ProductDetailPage() {
           )}
 
           {/* Sizes */}
-          <div className="flex items-center gap-4 flex-wrap">
+          {product.sizes?.length>0 && <div className="flex items-center gap-4 flex-wrap">
             <span className="text-lg">{t.productDetail.size}</span>
             <div className="flex items-center gap-2.5">
-              {(product.sizes || ['XS', 'S', 'M', 'L', 'XL']).map((sz) => (
+              {product.sizes.map((sz) => (
                 <button
                   key={sz}
                   onClick={() => setSelectedSize(sz)}
@@ -127,6 +139,7 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
+          }
           {/* Quantity & Buy Now */}
           <div className="flex items-center gap-4 pt-2">
             <div className="flex items-center border border-black/30 dark:border-white/30 rounded overflow-hidden">
@@ -139,7 +152,7 @@ export default function ProductDetailPage() {
               </button>
               <span className="w-14 text-center font-medium">{qty}</span>
               <button
-                onClick={() => setQty((q) => q + 1)}
+                onClick={() => setQty((q) => Math.min(99,q + 1))}
                 className="w-10 h-11 flex items-center justify-center bg-[#DB4444] text-white hover:bg-[#c03939] transition-colors cursor-pointer"
                 aria-label="Increase"
               >
@@ -148,7 +161,7 @@ export default function ProductDetailPage() {
             </div>
 
             <button
-              onClick={handleBuyNow}
+              onClick={handleBuyNow} disabled={!product.inStock}
               className="flex-1 bg-[#DB4444] hover:bg-[#c03939] text-white font-medium h-11 rounded transition-colors cursor-pointer"
             >
               {t.productDetail.buyNow}
@@ -191,6 +204,8 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
+      {zoom&&<div role="dialog" className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center" onClick={()=>setZoom(false)}><button className="absolute top-6 right-6 text-white text-3xl" aria-label="Close">×</button><img src={activeImage} onError={()=>{imageFailed(activeImage);setZoom(false);}} alt={title} className="max-w-[90vw] max-h-[90vh] object-contain"/></div>}
+      <button disabled={!product.inStock} onClick={()=>addToCart(product.id,qty,selectedColor,selectedSize)} className="mb-8 bg-[#DB4444] text-white rounded px-8 py-3">{t.sections.addToCart}</button>
       {/* Related Items */}
       <SectionHeader tag={t.productDetail.relatedItem} title="" />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
