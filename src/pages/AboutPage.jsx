@@ -1,10 +1,18 @@
 import { Link } from 'react-router-dom';
-import { Store, DollarSign, ShoppingBag, Coins } from 'lucide-react';
+import {
+  Store,
+  DollarSign,
+  ShoppingBag,
+  Coins,
+  Truck,
+  Headphones,
+  ShieldCheck,
+} from 'lucide-react';
 import { TwitterIcon, InstagramIcon, LinkedinIcon } from '../components/SocialIcons';
 import { useApp } from '../context/AppContext';
 
 export default function AboutPage() {
-  const { t } = useApp();
+  const { lang, t } = useApp();
 
   const stats = [
     { icon: Store, value: '10.5k', label: t.about.stat1, highlight: false },
@@ -17,6 +25,36 @@ export default function AboutPage() {
     { name: 'Tom Cruise', role: 'Founder & Chairman', img: '/assets/imgImage46.png' },
     { name: 'Emma Watson', role: 'Managing Director', img: '/assets/imgImage51.png' },
     { name: 'Will Smith', role: 'Product Designer', img: '/assets/imgImage47.png' },
+  ];
+
+  const services = [
+    {
+      icon: Truck,
+      title: t.services?.deliveryTitle || (lang === 'ar' ? 'توصيل مجاني وسريع' : 'FREE AND FAST DELIVERY'),
+      desc:
+        t.services?.deliveryDesc ||
+        (lang === 'ar'
+          ? 'توصيل مجاني لجميع الطلبات فوق 140 دولار'
+          : 'Free delivery for all orders over $140'),
+    },
+    {
+      icon: Headphones,
+      title: t.services?.supportTitle || (lang === 'ar' ? 'خدمة عملاء 24/7' : '24/7 CUSTOMER SERVICE'),
+      desc:
+        t.services?.supportDesc ||
+        (lang === 'ar'
+          ? 'دعم فني متواصل طوال أيام الأسبوع'
+          : 'Friendly 24/7 customer support'),
+    },
+    {
+      icon: ShieldCheck,
+      title: t.services?.guaranteeTitle || (lang === 'ar' ? 'ضمان استرداد الأموال' : 'MONEY BACK GUARANTEE'),
+      desc:
+        t.services?.guaranteeDesc ||
+        (lang === 'ar'
+          ? 'نعيد لك أموالك خلال 30 يوماً'
+          : 'We return money within 30 days'),
+    },
   ];
 
   return (
@@ -55,7 +93,7 @@ export default function AboutPage() {
         {stats.map((st) => (
           <div
             key={st.value}
-            className={`border rounded p-7 flex flex-col items-center text-center gap-3 transition-colors ${
+            className={`group border rounded p-7 flex flex-col items-center text-center gap-3 transition-colors ${
               st.highlight
                 ? 'bg-[#DB4444] text-white border-[#DB4444]'
                 : 'border-black/25 dark:border-white/25 hover:bg-[#DB4444] hover:text-white hover:border-[#DB4444]'
@@ -73,7 +111,7 @@ export default function AboutPage() {
       </section>
 
       {/* Team */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-24">
         {team.map((member) => (
           <div key={member.name} className="flex flex-col gap-4">
             <div className="bg-[#F5F5F5] dark:bg-[#181820] rounded h-[360px] flex items-end justify-center overflow-hidden pt-6">
@@ -84,10 +122,31 @@ export default function AboutPage() {
               <p className="text-sm text-black/70 dark:text-white/70">{member.role}</p>
             </div>
             <div className="flex items-center gap-4">
-              <TwitterIcon className="w-4 h-4 hover:text-[#DB4444] cursor-pointer" />
-              <InstagramIcon className="w-4 h-4 hover:text-[#DB4444] cursor-pointer" />
-              <LinkedinIcon className="w-4 h-4 hover:text-[#DB4444] cursor-pointer" />
+              <a href="#twitter" aria-label={`${member.name} Twitter`} className="hover:text-[#DB4444] transition-colors">
+                <TwitterIcon className="w-4 h-4" />
+              </a>
+              <a href="#instagram" aria-label={`${member.name} Instagram`} className="hover:text-[#DB4444] transition-colors">
+                <InstagramIcon className="w-4 h-4" />
+              </a>
+              <a href="#linkedin" aria-label={`${member.name} LinkedIn`} className="hover:text-[#DB4444] transition-colors">
+                <LinkedinIcon className="w-4 h-4" />
+              </a>
             </div>
+          </div>
+        ))}
+      </section>
+
+      {/* Guarantees */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-10 py-6">
+        {services.map((svc) => (
+          <div key={svc.title} className="flex flex-col items-center text-center gap-3">
+            <div className="w-16 h-16 rounded-full bg-black/15 dark:bg-white/15 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-full bg-black text-white flex items-center justify-center">
+                <svc.icon className="w-5 h-5" />
+              </div>
+            </div>
+            <h3 className="font-semibold text-base mt-1">{svc.title}</h3>
+            <p className="text-sm text-black/70 dark:text-white/70">{svc.desc}</p>
           </div>
         ))}
       </section>
