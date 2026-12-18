@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
-import { products } from '../data/products';
 import { useApp } from '../context/AppContext';
 import ProductCard from '../components/ProductCard';
 import SectionHeader from '../components/SectionHeader';
 
 export default function WishlistPage() {
-  const { t, wishlist, moveAllWishlistToCart } = useApp();
+  const { products, t, wishlist, moveAllWishlistToCart } = useApp();
   const wishlistProducts = products.filter((p) => wishlist.includes(p.id));
   const justForYou = products.filter((p) => !wishlist.includes(p.id)).slice(0, 4);
 

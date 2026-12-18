@@ -54,25 +54,25 @@ export default function CartPage() {
                 </tr>
               </thead>
               <tbody>
-                {cartItemsDetailed.map(({ product, quantity }) => {
+                {cartItemsDetailed.map(({ product, quantity, lineId, color, size, image }) => {
                   const title = lang === 'ar' ? product.nameAr : product.nameEn;
                   return (
                     <tr
-                      key={product.id}
+                      key={lineId}
                       className="bg-white dark:bg-[#14141b] shadow-sm rounded"
                     >
                       <td className="py-5 px-6">
                         <div className="flex items-center gap-4">
                           <div className="relative">
                             <button
-                              onClick={() => removeFromCart(product.id)}
+                              onClick={() => removeFromCart(lineId)}
                               aria-label="Remove"
                               className="absolute -top-2 -start-2 w-5 h-5 rounded-full bg-[#DB4444] text-white flex items-center justify-center cursor-pointer"
                             >
                               <X className="w-3 h-3" />
                             </button>
                             <img
-                              src={product.image}
+                              src={image}
                               alt={title}
                               className="w-14 h-14 object-contain"
                             />
@@ -81,7 +81,7 @@ export default function CartPage() {
                             to={`/product/${product.id}`}
                             className="font-medium hover:text-[#DB4444]"
                           >
-                            {title}
+                            {title}{color&&<span className="block text-xs">Color: {color}</span>}{size&&<span className="block text-xs">Size: {size}</span>}
                           </Link>
                         </div>
                       </td>
@@ -93,7 +93,7 @@ export default function CartPage() {
                           max="99"
                           value={quantity}
                           onChange={(e) =>
-                            updateCartQty(product.id, parseInt(e.target.value, 10) || 1)
+                            updateCartQty(lineId, parseInt(e.target.value, 10) || 1)
                           }
                           className="w-16 border border-black/30 dark:border-white/30 rounded px-2.5 py-1.5 bg-transparent text-center"
                         />
@@ -117,7 +117,7 @@ export default function CartPage() {
               {t.cart.returnToShop}
             </Link>
             <button
-              onClick={() => navigate('/payment')}
+              onClick={() => navigate('/checkout')}
               className="border border-black/40 dark:border-white/40 px-10 py-3.5 rounded font-medium hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors cursor-pointer"
             >
               {t.checkout.proceedToPayment}
